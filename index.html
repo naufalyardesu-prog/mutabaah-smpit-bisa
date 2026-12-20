@@ -242,10 +242,10 @@ select.field{background-image:linear-gradient(45deg,transparent 50%,var(--label-
 .login .box{max-width:420px;width:100%;margin:auto;padding:18px 0}
 .appic{width:96px;height:96px;border-radius:24px;background:#fff;display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 14px 34px rgba(15,157,72,.28),0 0 0 .5px rgba(0,0,0,.06)}
 .appic img{width:60%;height:auto}
-.login h1{font-size:30px;font-weight:700;letter-spacing:-.025em;text-align:center;margin:0}
+.login h1{font-size:30px;font-weight:700;letter-spacing:.01em;text-align:center;margin:0}
 .login .sub{text-align:center;color:var(--label-2);margin:6px 0 26px;font-size:15.5px}
-.login .sub.caps{font-size:12.5px;font-weight:600;letter-spacing:.08em;margin:8px 0 0}
-.login .periodeTag{text-align:center;color:var(--label-3,var(--label-2));font-size:12.5px;margin:5px 0 24px}
+.login .periodeTag{text-align:center;color:var(--label-2);font-size:14px;font-weight:500;margin:6px 0 0}
+.login .sub.caps{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--label-3,var(--label-2));margin:8px 0 24px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pair .field{width:100%}
 @media(max-width:360px){.pair{grid-template-columns:1fr}}
@@ -703,9 +703,9 @@ function showLogin(prefill, msg, back){
   function shake(){ form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); haptic([20,40,20]); }
   var box=el('div',{class:'box'},
     techHero(),
-    el('h1',{text:"Mutaba'ah"}),
-    el('p',{class:'sub caps',text:(SEKOLAH+' · catat ibadah harianmu').toUpperCase()}),
+    el('h1',{text:"MUTABA'AH"}),
     el('p',{class:'periodeTag',text:'Hari Libur Akhir Semester TA. 2026/2027'}),
+    el('p',{class:'sub caps',text:(SEKOLAH+' · catat ibadah harianmu').toUpperCase()}),
     demoNote('Data cuma tersimpan di perangkat ini'+(location.protocol==='https:'&&!window.claude?' (link server di config.js belum diisi)':'')+'. Coba NIS contoh 20990101001 (ikhwan) atau 20990102003 (akhwat), atau kode musyrif DEMO. Data di pratinjau ini fiktif.'),
     el('div',{style:'height:10px'}), form,
     el('div',{style:'text-align:center;margin-top:12px'}, el('button',{class:'btn link',type:'button',onclick:function(){ showMusyrifLogin(); }}, icon('shield'),'Masuk sebagai Musyrif')),
