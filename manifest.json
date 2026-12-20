@@ -1,0 +1,17 @@
+{
+  "name": "Mutaba'ah Santri SMPIT BISA Depok",
+  "short_name": "Mutaba'ah",
+  "description": "Catatan ibadah harian santri SMPIT BISA Depok: sholat 5 waktu, murojaah, amalan sunnah, dan bantu orang tua.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

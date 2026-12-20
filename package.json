@@ -1,0 +1,9 @@
+{
+  "name": "mutabaah-smpit-bisa",
+  "private": true,
+  "description": "Aplikasi mutaba'ah harian santri SMPIT BISA Depok (PWA + pengingat)",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "web-push": "3.6.7"
+  }
+}
