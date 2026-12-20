@@ -1,9 +1,12 @@
 // Service worker Mutaba'ah: simpan tampilan biar cepat dibuka. Data selalu diambil dari server.
-const CACHE = 'mutabaah-v10';
-const SHELL = ['/', '/index.html', '/config.js', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'mutabaah-v11';
+const SHELL = ['/', '/config.js', '/manifest.json', '/icons/icon-192.png'];
 
+// Simpan file satu per satu; kalau ada yang gagal, service worker tetap terpasang (penting untuk notifikasi).
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE)
+    .then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => null))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
