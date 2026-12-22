@@ -359,6 +359,15 @@ select.field{background-image:linear-gradient(45deg,transparent 50%,var(--label-
 .vwhen{font-size:12.5px;color:var(--label-2);margin:8px 2px 0;min-height:1px}
 .vwhen:empty{display:none}
 
+.glist{display:flex;flex-direction:column;gap:8px}
+.gitem .opt.gopt{width:100%}
+.gdur{padding:10px 2px 4px 36px}
+.gdur .lbl{margin-top:0}
+.gtotal{font-size:13px;color:var(--label-2);margin:10px 2px 0}
+.gtotal:empty{display:none}
+.field.tm{width:100%;font-variant-numeric:tabular-nums;min-height:48px;-webkit-appearance:none;appearance:none;text-align:center}
+@media(max-width:560px){.gdur{padding-left:4px}}
+
 </style>
 </head>
 <body>
@@ -420,7 +429,7 @@ var GUNA_LIST = ['Game','Medsos','Tugas sekolah','Pengembangan skill'];
 var Demo = (function(){
   var SANTRI=[['20990101001','Ahmad Fauzan','VIII'],['20990101002','Bima Arkana','VIII'],['20990102003','Citra Nabila','VIII'],['20990101004','Daffa Ramadhan','VIII'],['20990102005','Elma Zahira','VIII'],['20990101006','Farhan Hakim','VIII'],['20990101007','Ghazi Alfarizi','VII'],['20990102008','Hana Salsabila','VII'],['20990101009','Ilham Pratama','VII'],['20990101010','Jundi Abdillah','VII'],['20990102011','Kayla Azzahra','VII'],['20990101012','Luthfi Maulana','VII'],['20990102013','Mira Khadijah','VII'],['20990101014','Naufal Hidayat','VII'],['20990101015','Omar Rasyid','VII'],['20990102016','Putri Aisyah','VII']]
     .map(function(r,i){ return {no:String(i+1),nis:r[0],nama:r[1],kelas:r[2],jk:String(r[0]).substr(6,2)==='02'?'P':'L'}; });
-  var KEY='mutabaah_demo_v4';
+  var KEY='mutabaah_demo_v5';
   var db; try{ db=JSON.parse(store.get(KEY)||'null'); }catch(e){ db=null; }
   function persist(){ store.set(KEY, JSON.stringify(db)); }
 
@@ -441,7 +450,7 @@ var Demo = (function(){
   function puasaDay(ds){ var p=ds.split('-').map(Number), w=new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay(); return w===1||w===4; }
   function blank(ds,s){ var sh={}; PRAYERS.forEach(function(p){ sh[p]={ket:'',jam:'',status:'',rawatib:''}; });
     return {date:ds,nis:s.nis,nama:s.nama,kelas:s.kelas,sholat:sh,dhuha:'',tahajud:'',puasa:'',tilawah:{status:'',menit:''},murojaah:{status:'',halaman:'',juz:'',menit:''},belajar:{status:'',pelajaran:'',menit:''},
-      rumah:{items:[],lain:''},gadget:{hp:{menit:'',guna:[]},laptop:{menit:'',guna:[]},tv:{menit:''}},validasi:'',updated:''}; }
+      rumah:{items:[],lain:''},gadget:{hp:{menit:'',guna:[],rincian:{}},laptop:{menit:'',guna:[],rincian:{}},tv:{menit:''}},tidur:{tidur:'',bangun:''},validasi:'',updated:''}; }
   function rnd(seed){ var x=0; for(var i=0;i<seed.length;i++) x=(x*31+seed.charCodeAt(i))>>>0; return function(){ x=(x*1664525+1013904223)>>>0; return x/4294967296; }; }
   var PEL=['Matematika','Bahasa Arab','IPA','Bahasa Inggris','Nahwu','Informatika','Tajwid'];
   function seed(){
@@ -459,8 +468,10 @@ var Demo = (function(){
         rec.belajar = r()<0.7 ? {status:'Iya',pelajaran:PEL[Math.floor(r()*PEL.length)]+(r()<0.4?', '+PEL[Math.floor(r()*PEL.length)]:''),menit:String(20+Math.floor(r()*100))} : {status:'Tidak',pelajaran:'',menit:''};
         rec.rumah.items = RUMAH_LIST.filter(function(){ return r()<0.25; });
         if(r()<0.15) rec.rumah.lain='Merapikan kamar';
-        if(r()<0.85) rec.gadget.hp={menit:String(30+Math.floor(r()*200)),guna:GUNA_LIST.filter(function(){ return r()<0.45; })};
-        if(r()<0.3) rec.gadget.laptop={menit:String(20+Math.floor(r()*100)),guna:['Tugas sekolah'].concat(r()<0.4?['Pengembangan skill']:[])};
+        function rinc(list){ var o={},t=0; list.forEach(function(k){ var m=10+Math.floor(r()*90); o[k]=String(m); t+=m; }); return {menit:t?String(t):'',guna:Object.keys(o),rincian:o}; }
+        if(r()<0.85) rec.gadget.hp=rinc(GUNA_LIST.filter(function(){ return r()<0.45; }));
+        if(r()<0.3) rec.gadget.laptop=rinc(['Tugas sekolah'].concat(r()<0.4?['Pengembangan skill']:[]));
+        if(r()<0.8){ var th=21+Math.floor(r()*2), tm=Math.floor(r()*60), bh=3+Math.floor(r()*2), bm=Math.floor(r()*60); rec.tidur={tidur:('0'+th).slice(-2)+':'+('0'+tm).slice(-2), bangun:('0'+bh).slice(-2)+':'+('0'+bm).slice(-2)}; }
         if(r()<0.55) rec.gadget.tv={menit:String(15+Math.floor(r()*120))};
         if(r()<0.7) rec.validasi='Ya 20:'+('0'+Math.floor(r()*60)).slice(-2);
         rec.updated=ds+' '+hmWIB(now)+':00'; db.recs[ds+'|'+s.nis]=rec; }); }
@@ -490,14 +501,18 @@ var Demo = (function(){
         if('puasa' in patch){ if(!puasaDay(ds)) throw new Error('Isian puasa hanya untuk hari Senin dan Kamis.'); rec.puasa=patch.puasa; }
         if(patch.tilawah){ var m=patch.tilawah.status==='Iya'?mins(patch.tilawah.menit):''; if(patch.tilawah.status==='Iya'&&!m) throw new Error('Isi durasi tilawah (jam dan menit).'); rec.tilawah={status:patch.tilawah.status,menit:m}; }
         if(patch.belajar){ var pl=patch.belajar.status==='Iya'?String(patch.belajar.pelajaran||'').trim().slice(0,150):''; if(patch.belajar.status==='Iya'&&!pl) throw new Error('Tulis pelajaran yang dipelajari.'); var bm=patch.belajar.status==='Iya'?mins(patch.belajar.menit):''; if(patch.belajar.status==='Iya'&&!bm) throw new Error('Isi durasi belajar (jam dan menit).'); rec.belajar={status:patch.belajar.status,pelajaran:pl,menit:bm}; }
+        if(patch.tidur){ var okT=function(v){ return /^\d{2}:\d{2}$/.test(String(v||'')); }; if(!okT(patch.tidur.tidur)) throw new Error('Isi jam tidur tadi malam.'); if(!okT(patch.tidur.bangun)) throw new Error('Isi jam bangun tadi pagi.'); rec.tidur={tidur:patch.tidur.tidur,bangun:patch.tidur.bangun}; }
         if('validasi' in patch) rec.validasi = patch.validasi ? 'Ya '+hmWIB(Date.now()) : '';
         if(patch.murojaah){ var q=patch.murojaah, iy=q.status==='Iya', hh=parseInt(q.halaman,10)||0, jz=String(q.juz||'').trim().slice(0,40), qm=iy?mins(q.menit):'';
           if(iy&&(hh<1||hh>604)) throw new Error('Isi jumlah halaman murojaah (1 sampai 604).'); if(iy&&!jz) throw new Error('Tulis juz yang dimurojaah.'); if(iy&&!qm) throw new Error('Isi durasi murojaah (jam dan menit).');
           rec.murojaah={status:q.status,halaman:iy?String(hh):'',juz:iy?jz:'',menit:qm}; }
         if(patch.rumah) rec.rumah={items:pick(patch.rumah.items,RUMAH_LIST),lain:String(patch.rumah.lain||'').trim().slice(0,150)};
         if(patch.gadget){ var g=patch.gadget;
-          if(g.hp) rec.gadget.hp={menit:mins(g.hp.menit),guna:pick(g.hp.guna,GUNA_LIST)};
-          if(g.laptop) rec.gadget.laptop={menit:mins(g.laptop.menit),guna:pick(g.laptop.guna,GUNA_LIST)};
+          var dev=function(d,nm){ if(d&&d.rincian){ var o={},t=0; GUNA_LIST.forEach(function(k){ if(!(k in d.rincian)) return; var m=mins(d.rincian[k]); if(!m) throw new Error('Isi durasi '+k.toLowerCase()+' di '+nm+' (jam dan menit).'); o[k]=m; t+=+m; });
+              if(t>1440) throw new Error('Total durasi '+nm+' lebih dari 24 jam.'); return {menit:t?String(t):'',guna:Object.keys(o),rincian:o}; }
+            return {menit:mins(d.menit),guna:pick(d.guna,GUNA_LIST),rincian:{}}; };
+          if(g.hp) rec.gadget.hp=dev(g.hp,'HP/tablet');
+          if(g.laptop) rec.gadget.laptop=dev(g.laptop,'laptop');
           if(g.tv) rec.gadget.tv={menit:mins(g.tv.menit)}; }
       }catch(e){ return {ok:false,msg:e.message}; }
       put(rec); return {ok:true,rec:rec,serverNow:Date.now()}; },
@@ -674,9 +689,14 @@ function makeRing(cls, stroke){
 function navBar(mid, left, right, wide){ return el('div',{class:'nav'+(wide?' wide':'')}, el('div',{class:'in'}, el('div',{class:'side'}, left), el('div',{class:'mid',text:mid}), el('div',{class:'side r'}, right))); }
 function largeTitle(title, sub, extra, wide){ return el('div',{class:'large'+(wide?' wide':'')}, el('div',{class:'tt'}, el('h1',{text:title}), sub?el('p',{text:sub}):null), extra); }
 function watchLarge(nav, large){
-  var h=large.querySelector('h1');
-  if('IntersectionObserver' in window){ var io=new IntersectionObserver(function(es){ nav.classList.toggle('solid', !es[0].isIntersecting); },{rootMargin:'-58px 0px 0px 0px'}); io.observe(h); observers.push(io); }
-  else nav.classList.add('solid');
+  var h=large.querySelector('h1'), tt=large.querySelector('.tt')||h, raf=0;
+  function check(){ raf=0; var nb=nav.getBoundingClientRect().bottom, ht=h.getBoundingClientRect().top, over=nb-ht;
+    nav.classList.toggle('solid', over > -2);
+    tt.style.opacity = over<=0 ? '' : String(Math.max(0, 1-over/22)); }
+  function onScroll(){ if(!raf) raf=requestAnimationFrame(check); }
+  window.addEventListener('scroll', onScroll, {passive:true}); window.addEventListener('resize', onScroll);
+  observers.push({disconnect:function(){ window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); }});
+  setTimeout(check, 0);
 }
 function demoNote(text){ return MODE!=='demo' ? null : el('div',{class:'demo'}, el('b',{text:'Mode pratinjau. '}), text); }
 function secHead(n, title, sub){ return el('div',{class:'sec-h'}, el('div',{class:'n',text:String(n)}), el('div',null, el('h2',{text:title}), sub?el('p',{text:sub}):null)); }
@@ -817,7 +837,7 @@ function showSantri(data, nis, pin){
   var S = { s:data.santri, date:data.date, times:data.times, rec:data.rec, nis:nis, pin:pin||'', puasa:!!data.puasaHariIni };
   var akhwat = S.s.jk==='P';
   var drafts = {}; PRAYERS.forEach(function(p){ drafts[p]={ket:'',rawatib:null}; });
-  var TOTAL = 10 + (S.puasa?1:0);
+  var TOTAL = 11 + (S.puasa?1:0);
 
   /* status pill */
   var status=el('span',{class:'status'}, el('i'), el('span',{text:'Siap'}));
@@ -862,7 +882,7 @@ function showSantri(data, nis, pin){
   function updateProgress(){
     var r=S.rec, done=0;
     PRAYERS.forEach(function(p){ if(r.sholat[p].jam) done++; });
-    if(r.dhuha) done++; if(r.tahajud) done++; if(S.puasa && r.puasa) done++; if(r.tilawah.status) done++; if(r.murojaah&&r.murojaah.status) done++; if(r.belajar.status) done++;
+    if(r.dhuha) done++; if(r.tahajud) done++; if(S.puasa && r.puasa) done++; if(r.tilawah.status) done++; if(r.murojaah&&r.murojaah.status) done++; if(r.belajar.status) done++; if(r.tidur&&r.tidur.bangun) done++;
     ring.set(done/TOTAL); ringNum.textContent=done+'/'+TOTAL;
   }
 
@@ -988,20 +1008,59 @@ function showSantri(data, nis, pin){
 
   /* ---------- 5. gadget ---------- */
   function deviceBlock(key, ic, color, title, withGuna){
-    var g=S.rec.gadget[key]||{}, guna=(g.guna||[]).slice();
+    var g=S.rec.gadget[key]||{};
     var i=el('div',{class:'ic'}, icon(ic)); i.style.background=color;
     var btn;
-    var durI=durationInput(g.menit, function(){ btn.markDirty(); }, 'Durasi '+title);
+    if(!withGuna){
+      var durI=durationInput(g.menit, function(){ btn.markDirty(); }, 'Durasi '+title);
+      btn=saveBtn('g_'+key, function(){
+        var m=durI.get(); if(m>1440){ toast('Durasi maksimal 24 jam.'); return null; }
+        var o={}; o[key]={menit:m}; return queue({gadget:o},0);
+      }, !!g.menit);
+      return el('div',{class:'row',style:'flex-wrap:wrap'}, i, el('div',{class:'tx'}, el('div',{class:'t',text:title})),
+        el('div',{class:'indent'}, el('div',{class:'lbl',style:'margin-top:4px',text:'Durasi menonton'}), durI, btn));
+    }
+    var rin=Object.assign({}, g.rincian||{}), items=[], list=el('div',{class:'glist'});
+    var totalEl=el('div',{class:'gtotal'});
+    function paintTotal(){ var t=0, n=0; items.forEach(function(it){ if(it.on){ t+=it.dur.get(); n++; } });
+      totalEl.textContent = n ? ('Total pemakaian '+title+': '+(fmtMin(t)||'0 menit')) : 'Kosongkan kalau tidak dipakai hari ini.'; }
+    GUNA_LIST.forEach(function(name){
+      var it={name:name, on:!!rin[name]};
+      var chk=checkCircle(it.on);
+      it.dur=durationInput(rin[name]||'', function(){ btn.markDirty(); paintTotal(); }, name+' '+title);
+      var box=collapse(el('div',{class:'gdur'}, el('div',{class:'lbl',text:'Berapa lama untuk '+name.toLowerCase()+'?'}), it.dur), it.on);
+      var b=el('button',{type:'button',class:'opt gopt'+(it.on?' on':''),role:'checkbox','aria-checked':it.on?'true':'false'}, chk, el('span',{text:name}));
+      b.onclick=function(){ it.on=!it.on; b.classList.toggle('on',it.on); chk.classList.toggle('on',it.on); b.setAttribute('aria-checked',it.on?'true':'false');
+        box.toggle(it.on); btn.markDirty(); paintTotal(); haptic(6); if(it.on) setTimeout(function(){ it.dur.focus(); },380); };
+      items.push(it); list.appendChild(el('div',{class:'gitem'}, b, box));
+    });
     btn=saveBtn('g_'+key, function(){
-      var m=durI.get(); if(m>1440){ toast('Durasi maksimal 24 jam.'); return null; }
-      var o={}; o[key]= withGuna ? {menit:m, guna:guna} : {menit:m}; return queue({gadget:o},0);
-    }, !!g.menit || guna.length>0);
+      var o={}, t=0;
+      for(var k=0;k<items.length;k++){ var it=items[k]; if(!it.on) continue; var m=it.dur.get();
+        if(m<1){ toast('Isi durasi '+it.name.toLowerCase()+' (jam dan menit).'); it.dur.focus(); return null; }
+        o[it.name]=m; t+=m; }
+      if(t>1440){ toast('Total durasi '+title+' lebih dari 24 jam.'); return null; }
+      var p={}; p[key]={rincian:o}; return queue({gadget:p},0);
+    }, Object.keys(rin).length>0);
+    paintTotal();
     return el('div',{class:'row',style:'flex-wrap:wrap'}, i, el('div',{class:'tx'}, el('div',{class:'t',text:title})),
       el('div',{class:'indent'},
-        el('div',{class:'lbl',style:'margin-top:4px',text:'Durasi pemakaian'}), durI,
-        withGuna ? [el('div',{class:'lbl',text:'Dipakai untuk apa?'}), chipGrid(GUNA_LIST, guna, function(list){ guna=list; btn.markDirty(); })] : null,
-        btn));
+        el('div',{class:'lbl',style:'margin-top:4px',text:'Dipakai untuk apa? Centang, lalu isi durasinya.'}), list, totalEl, btn));
   }
+
+  /* ---------- 6. waktu tidur ---------- */
+  var TD=S.rec.tidur||{tidur:'',bangun:''};
+  var tdIn=el('input',{class:'field tm',type:'time',value:TD.tidur||'','aria-label':'Jam tidur tadi malam'});
+  var bgIn=el('input',{class:'field tm',type:'time',value:TD.bangun||'','aria-label':'Jam bangun tadi pagi'});
+  var lamaEl=el('div',{class:'gtotal'});
+  function paintLama(){ var a=tdIn.value, b=bgIn.value; lamaEl.textContent = (a&&b) ? ('Lama tidur: '+fmtMin(lamaTidur(a,b))) : ''; }
+  var tdBtn=saveBtn('tidur', function(){
+    if(!tdIn.value){ toast('Isi jam tidur tadi malam.'); tdIn.focus(); return null; }
+    if(!bgIn.value){ toast('Isi jam bangun tadi pagi.'); bgIn.focus(); return null; }
+    return queue({tidur:{tidur:tdIn.value, bangun:bgIn.value}},0);
+  }, !!TD.bangun);
+  [tdIn,bgIn].forEach(function(x){ x.addEventListener('input',function(){ tdBtn.markDirty(); paintLama(); }); x.addEventListener('change',function(){ tdBtn.markDirty(); paintLama(); }); });
+  paintLama();
 
   /* ---------- validasi kejujuran ---------- */
   var valOn=!!S.rec.validasi, valChk=checkCircle(valOn);
@@ -1039,8 +1098,14 @@ function showSantri(data, nis, pin){
     el('section',{class:'sec'}, secHead(3,'Belajar & murojaah pelajaran','Sudahkah kamu belajar atau murojaah pelajaran hari ini?'), el('div',{class:'group'}, el('div',{class:'pad'}, belSeg, belBox))),
     el('section',{class:'sec'}, secHead(4,'Pekerjaan rumah','Centang yang kamu kerjakan hari ini. Kosongkan kalau tidak ada.'),
       el('div',{class:'group'}, el('div',{class:'pad'}, rumahGrid, el('div',{class:'lbl',text:'Lainnya'}), lain, rumahBtn))),
-    el('section',{class:'sec'}, secHead(5,'Aktivitas gadget','Isi durasi dan kegunaannya. Kosongkan kalau tidak dipakai.'),
+    el('section',{class:'sec'}, secHead(5,'Aktivitas gadget','Centang kegunaannya, lalu isi berapa lama untuk masing-masing.'),
       el('div',{class:'group'}, deviceBlock('hp','phone','#34c759','HP / Tablet',true), deviceBlock('laptop','laptop','#0a84ff','Laptop',true), deviceBlock('tv','tv','#ff375f','TV',false))),
+    el('section',{class:'sec'}, secHead(6,'Waktu tidur','Isi jam tidur tadi malam dan jam bangun tadi pagi.'),
+      el('div',{class:'group'}, el('div',{class:'pad'},
+        el('div',{class:'pair'},
+          el('div',null, el('div',{class:'lbl',text:'Tadi malam tidur jam berapa?'}), tdIn),
+          el('div',null, el('div',{class:'lbl',text:'Tadi pagi bangun jam berapa?'}), bgIn)),
+        lamaEl, tdBtn))),
     el('section',{class:'sec'}, secHead('✓','Pernyataan kejujuran','Centang setelah semua isian hari ini selesai.'),
       el('div',{class:'group'}, el('div',{class:'pad'}, valBtn, valWhen))),
     el('div',{class:'foot',text:'Pilihan langsung tersimpan. Kotak isian disimpan dengan tombol Simpan. Kalau ada yang kosong berarti tidak dikerjakan.'}));
@@ -1153,6 +1218,7 @@ function showMusyrif(init, code){
       el('span',{class:'mini'+(r&&r.tilawah.status==='Iya'?' on':''),text:'Tilawah'+(r&&r.tilawah.menit?' '+fmtMinS(r.tilawah.menit):'')}),
       el('span',{class:'mini'+(r&&r.murojaah&&r.murojaah.status==='Iya'?' on':''),text:'Murojaah'+(r&&r.murojaah&&r.murojaah.halaman?' '+r.murojaah.halaman+' hlm':'')}),
       el('span',{class:'mini'+(r&&r.belajar.status==='Iya'?' on':''),text:'Belajar'+(r&&r.belajar.menit?' '+fmtMinS(r.belajar.menit):'')}),
+      el('span',{class:'mini'+(r&&r.tidur&&r.tidur.bangun?' on':''),text:r&&r.tidur&&r.tidur.bangun?('Tidur '+r.tidur.tidur+'–'+r.tidur.bangun):'Tidur'}),
       el('span',{class:'mini'+(r&&r.validasi?' on':''),text:r&&r.validasi?'✓ Validasi':'Belum validasi'}),
       el('span',{class:'mini'+(nr?' on':''),text:'Rumah'+(nr?' '+nr:'')}),
       scr ? el('span',{class:'mini warn',text:'Layar '+fmtMin(scr)}) : null);
@@ -1177,7 +1243,7 @@ function showMusyrif(init, code){
     });
     d.appendChild(el('table',null, el('thead',null, el('tr',null, el('th',{text:'Sholat'}), el('th',{text:'Ket.'}), el('th',{text:'Jam'}), el('th',{text:'Status'}), el('th',{text:'Rawatib'}))), tb));
     var g=r.gadget, rumahTxt=r.rumah.items.concat(r.rumah.lain?['Lainnya: '+r.rumah.lain]:[]).join(', ');
-    function dev(x){ if(!x || (!x.menit && !(x.guna||[]).length)) return '–'; return (x.menit?fmtMin(x.menit):'')+((x.guna||[]).length?' · '+x.guna.join(', '):''); }
+    function dev(x){ return devText(x, fmtMin) || '–'; }
     d.appendChild(el('dl',{class:'kv'},
       el('dt',{text:'Sholat Dhuha'}), el('dd',{text:r.dhuha||'–'}),
       el('dt',{text:'Sholat Tahajjud'}), el('dd',{text:r.tahajud||'–'}),
@@ -1190,6 +1256,7 @@ function showMusyrif(init, code){
       el('dt',{text:'HP / Tablet'}), el('dd',{text:dev(g.hp)}),
       el('dt',{text:'Laptop'}), el('dd',{text:dev(g.laptop)}),
       el('dt',{text:'TV'}), el('dd',{text:g.tv&&g.tv.menit?fmtMin(g.tv.menit):'–'}),
+      el('dt',{text:'Waktu tidur'}), el('dd',{text:tidurText(r, fmtMin)||'–'}),
       el('dt',{text:'Terakhir update'}), el('dd',{class:'num',text:r.updated||'–'})));
     return d;
   }
@@ -1245,6 +1312,11 @@ function showMusyrif(init, code){
   load();
   timers.push(setInterval(function(){ if(M.date===M.today && !document.hidden) load(true); }, 60000));
 }
+function lamaTidur(a,b){ var p=function(x){ var m=String(x||'').split(':'); return (+m[0])*60+(+m[1]); }; var d=p(b)-p(a); if(d<=0) d+=1440; return d; }
+function tidurText(r, f){ var t=r&&r.tidur; if(!t||!t.tidur||!t.bangun) return ''; return t.tidur+' – '+t.bangun+' ('+f(lamaTidur(t.tidur,t.bangun))+')'; }
+function devText(x, f){ if(!x) return ''; var rin=x.rincian||{}, ks=Object.keys(rin);
+  if(ks.length) return f(x.menit)+' ('+ks.map(function(k){ return k+' '+f(rin[k]); }).join(', ')+')';
+  if(!x.menit && !(x.guna||[]).length) return ''; return (x.menit?f(x.menit):'')+((x.guna||[]).length?' ('+x.guna.join(', ')+')':''); }
 function screenMin(r){ var g=r&&r.gadget; if(!g) return 0; return (parseInt(g.hp&&g.hp.menit,10)||0)+(parseInt(g.laptop&&g.laptop.menit,10)||0)+(parseInt(g.tv&&g.tv.menit,10)||0); }
 
 /* ---------------- PWA install ---------------- */
@@ -1295,9 +1367,11 @@ function mjPdf(r){ var q=r&&r.murojaah; if(!q||!q.status) return '-'; if(q.statu
 function belText(r){ if(!r||!r.belajar.status) return '-'; return r.belajar.status==='Iya'?(r.belajar.pelajaran+(r.belajar.menit?'\n'+fmtMinS(r.belajar.menit):'')):'Tidak'; }
 function valText(r){ return r&&r.validasi ? 'Ya' : '-'; }
 function rumahText(r){ if(!r) return '-'; var a=r.rumah.items.concat(r.rumah.lain?['Lain: '+r.rumah.lain]:[]); return a.length?a.join(', '):'-'; }
-function gadgetText(r){ if(!r) return '-'; var g=r.gadget, a=[];
-  if(g.hp&&(g.hp.menit||g.hp.guna.length)) a.push('HP '+fmtMinS(g.hp.menit)+(g.hp.guna.length?' ('+g.hp.guna.join(', ')+')':''));
-  if(g.laptop&&(g.laptop.menit||g.laptop.guna.length)) a.push('Laptop '+fmtMinS(g.laptop.menit)+(g.laptop.guna.length?' ('+g.laptop.guna.join(', ')+')':''));
+var HEAD_NARROW=Object.assign({}, HEAD_STYLE, {fontSize:6.6, cellPadding:{top:1.6,bottom:1.6,left:0.9,right:0.9}});
+function tidurPdf(r){ var t=r&&r.tidur; if(!t||!t.bangun) return '-'; return t.tidur+' -\n'+t.bangun+'\n'+fmtMinS(lamaTidur(t.tidur,t.bangun)); }
+function gadgetText(r){ if(!r) return '-'; var g=r.gadget, a=[], h=devText(g.hp,fmtMinS), l=devText(g.laptop,fmtMinS);
+  if(h) a.push('HP '+h);
+  if(l) a.push('Laptop '+l);
   if(g.tv&&g.tv.menit) a.push('TV '+fmtMinS(g.tv.menit));
   return a.length?a.join('\n'):'-'; }
 function shortSholat(v){ return v==='Sholat'?'Ya':(v==='Tidak sholat'?'Tidak':'-'); }
@@ -1329,10 +1403,10 @@ function pdfDaily(M, vs){
   doc.setFontSize(8.5); doc.setTextColor(74,93,81); doc.text('Jadwal sholat: '+times, 12, 30);
   var body=vs.map(function(s,i){ var r=M.recs[s.nis];
     return [i+1, ascii(s.nama), s.kelas].concat(PRAYERS.map(function(p){ return ascii(cellPrayer(r&&r.sholat[p], passed(p))); }))
-      .concat([shortSholat(r&&r.dhuha), shortSholat(r&&r.tahajud), M.puasa?(r&&r.puasa||'-'):'n/a', tilText(r), ascii(mjPdf(r)), ascii(belText(r)), ascii(rumahText(r)), ascii(gadgetText(r)), valText(r)]); });
-  doc.autoTable({ startY:33, head:[['No','Nama','Kls','Subuh','Dzuhur','Ashar','Maghrib','Isya','Dhuha','Tahajjud','Puasa','Tilawah','Murojaah','Belajar','Pekerjaan rumah','Gadget','Valid']], body:body,
-    styles:TABLE_STYLE, headStyles:HEAD_STYLE,
-    columnStyles:{0:{cellWidth:7,halign:'center'},1:{cellWidth:29,fontStyle:'bold'},2:{cellWidth:8,halign:'center'},3:{cellWidth:16.5},4:{cellWidth:16.5},5:{cellWidth:16.5},6:{cellWidth:16.5},7:{cellWidth:16.5},8:{cellWidth:10.5,halign:'center'},9:{cellWidth:13.5,halign:'center'},10:{cellWidth:10,halign:'center'},11:{cellWidth:13.5},12:{cellWidth:15.5},13:{cellWidth:19},14:{cellWidth:24},15:{cellWidth:'auto'},16:{cellWidth:9,halign:'center'}},
+      .concat([shortSholat(r&&r.dhuha), shortSholat(r&&r.tahajud), M.puasa?(r&&r.puasa||'-'):'n/a', tilText(r), ascii(mjPdf(r)), ascii(belText(r)), ascii(rumahText(r)), ascii(gadgetText(r)), tidurPdf(r), valText(r)]); });
+  doc.autoTable({ startY:33, head:[['No','Nama','Kls','Subuh','Dzuhur','Ashar','Maghrib','Isya','Dhuha','Tahajjud','Puasa','Tilawah','Murojaah','Belajar','Pekerjaan rumah','Gadget','Tidur','Valid']], body:body,
+    styles:TABLE_STYLE, headStyles:HEAD_NARROW,
+    columnStyles:{0:{cellWidth:6,halign:'center'},1:{cellWidth:26,fontStyle:'bold'},2:{cellWidth:7.5,halign:'center'},3:{cellWidth:15},4:{cellWidth:15},5:{cellWidth:15},6:{cellWidth:15},7:{cellWidth:15},8:{cellWidth:10,halign:'center'},9:{cellWidth:12.5,halign:'center'},10:{cellWidth:9,halign:'center'},11:{cellWidth:12.5},12:{cellWidth:14.5},13:{cellWidth:17},14:{cellWidth:21},15:{cellWidth:'auto'},16:{cellWidth:14,halign:'center'},17:{cellWidth:8,halign:'center'}},
     margin:{left:12,right:12,bottom:14}, didParseCell:function(d){ colorPrayerCells(d,3); } });
   var y=doc.lastAutoTable.finalY+6, H=doc.internal.pageSize.getHeight();
   if(y>H-20){ doc.addPage(); y=20; }
@@ -1351,43 +1425,43 @@ function pdfRange(R, nis, kelas){
   if(nis==='ALL'){
     var list=R.santri.filter(function(s){ return !kelas||s.kelas===kelas; });
     pdfHeader(doc, "Rekap Mutaba'ah Santri", ascii(range)+(kelas?'  ·  Kelas '+kelas:''));
-    var body=list.map(function(s,i){ var jm=0,sd=0,ud=0,late=0,raw=0,dh=0,th=0,pu=0,tl=0,tlm=0,mj=0,mjh=0,bl=0,blm=0,rm=0,scr=0,fill=0,vl=0;
+    var body=list.map(function(s,i){ var jm=0,sd=0,ud=0,late=0,raw=0,dh=0,th=0,pu=0,tl=0,tlm=0,mj=0,mjh=0,bl=0,blm=0,rm=0,scr=0,fill=0,vl=0,slp=0,slpN=0;
       days.forEach(function(d){ var r=byKey[d+'|'+s.nis]; if(!r) return; fill++;
         PRAYERS.forEach(function(p){ var x=r.sholat[p]; if(x.ket==='Berjamaah') jm++; if(x.ket==='Sendiri') sd++; if(x.ket==='Tidak sholat') ud++; if(x.status==='Terlambat') late++; if(x.rawatib==='Sudah') raw++; });
         if(r.dhuha==='Sholat') dh++; if(r.tahajud==='Sholat') th++; if(r.puasa==='Iya') pu++;
         if(r.tilawah.status==='Iya'){ tl++; tlm+=parseInt(r.tilawah.menit,10)||0; }
         if(r.murojaah&&r.murojaah.status==='Iya'){ mj++; mjh+=parseInt(r.murojaah.halaman,10)||0; }
         if(r.belajar.status==='Iya'){ bl++; blm+=parseInt(r.belajar.menit,10)||0; }
-        if(r.validasi) vl++;
+        if(r.validasi) vl++; if(r.tidur&&r.tidur.bangun){ slp+=lamaTidur(r.tidur.tidur,r.tidur.bangun); slpN++; }
         rm+=r.rumah.items.length+(r.rumah.lain?1:0); scr+=screenMin(r); });
       var tot=days.length*5-ud;
-      return [i+1, ascii(s.nama), s.kelas, fill+'/'+days.length, jm+(tot>0?' ('+Math.round(jm/tot*100)+'%)':''), sd, ud, Math.max(0,tot-jm-sd), late, raw, dh, th, pu+'/'+monThu.length, tl+(tlm?' ('+fmtMinS(tlm)+')':''), mj+(mjh?' ('+mjh+' hlm)':''), bl+(blm?' ('+fmtMinS(blm)+')':''), rm, fill?fmtMinS(Math.round(scr/fill))||'0':'-', vl+'/'+days.length]; });
-    doc.autoTable({ startY:29, head:[['No','Nama','Kls','Hari isi','Berjamaah','Sendiri','Udzur','Kosong','Telat','Rawatib','Dhuha','Tahajjud','Puasa','Tilawah','Murojaah','Belajar','Pek. rumah','Layar/hari','Validasi']], body:body,
+      return [i+1, ascii(s.nama), s.kelas, fill+'/'+days.length, jm+(tot>0?' ('+Math.round(jm/tot*100)+'%)':''), sd, ud, Math.max(0,tot-jm-sd), late, raw, dh, th, pu+'/'+monThu.length, tl+(tlm?' ('+fmtMinS(tlm)+')':''), mj+(mjh?' ('+mjh+' hlm)':''), bl+(blm?' ('+fmtMinS(blm)+')':''), rm, fill?fmtMinS(Math.round(scr/fill))||'0':'-', slpN?fmtMinS(Math.round(slp/slpN)):'-', vl+'/'+days.length]; });
+    doc.autoTable({ startY:29, head:[['No','Nama','Kls','Hari isi','Berjamaah','Sendiri','Udzur','Kosong','Telat','Rawatib','Dhuha','Tahajjud','Puasa','Tilawah','Murojaah','Belajar','Pek. rumah','Layar/hari','Tidur/hari','Validasi']], body:body,
       styles:{fontSize:7.2,cellPadding:1.6,halign:'center',lineColor:[227,234,228],lineWidth:.15,textColor:[16,38,26]},
       headStyles:{fillColor:[16,162,74],textColor:255,fontSize:7.2}, columnStyles:{1:{halign:'left',fontStyle:'bold',cellWidth:34},13:{cellWidth:17},14:{cellWidth:17},15:{cellWidth:17}},
       margin:{left:12,right:12,bottom:14} });
     var y=doc.lastAutoTable.finalY+6; if(y>doc.internal.pageSize.getHeight()-24){ doc.addPage(); y=20; } doc.setFontSize(8); doc.setTextColor(74,93,81);
-    doc.text('Sholat dihitung per waktu ('+days.length+' hari x 5, dikurangi udzur). Puasa dihitung dari hari Senin & Kamis dalam rentang. Tilawah & Belajar: jumlah hari (total durasi). Murojaah: jumlah hari (total halaman). Pek. rumah: total pekerjaan dicentang. Layar/hari: rata-rata HP+laptop+TV pada hari yang diisi. Validasi: jumlah hari santri mencentang pernyataan kejujuran.', 12, y, {maxWidth:270});
+    doc.text('Sholat dihitung per waktu ('+days.length+' hari x 5, dikurangi udzur). Puasa dihitung dari hari Senin & Kamis dalam rentang. Tilawah & Belajar: jumlah hari (total durasi). Murojaah: jumlah hari (total halaman). Pek. rumah: total pekerjaan dicentang. Layar/hari: rata-rata HP+laptop+TV pada hari yang diisi. Tidur/hari: rata-rata lama tidur pada hari yang diisi. Validasi: jumlah hari santri mencentang pernyataan kejujuran.', 12, y, {maxWidth:270});
     pdfFooter(doc); saveDoc(doc,'Rekap_Mutabaah_'+R.from+'_sd_'+R.to+(kelas?'_Kelas_'+kelas:'')+'.pdf'); return;
   }
   var s=R.santri.filter(function(x){return x.nis===nis;})[0]||{nama:nis,kelas:'',nis:nis};
   pdfHeader(doc, "Rekap Mutaba'ah: "+ascii(s.nama), 'Kelas '+s.kelas+'  ·  NIS '+s.nis+'  ·  '+ascii(range));
-  var jm=0,sd=0,ud=0,late=0,tl=0,tlm=0,mj=0,mjh=0,bl=0,blm=0,scr=0,fill=0,vl=0;
+  var jm=0,sd=0,ud=0,late=0,tl=0,tlm=0,mj=0,mjh=0,bl=0,blm=0,scr=0,fill=0,vl=0,slp=0,slpN=0;
   var body=days.map(function(d){ var r=byKey[d+'|'+nis];
     if(r){ fill++; PRAYERS.forEach(function(p){ var x=r.sholat[p]; if(x.ket==='Berjamaah') jm++; if(x.ket==='Sendiri') sd++; if(x.ket==='Tidak sholat') ud++; if(x.status==='Terlambat') late++; });
       if(r.tilawah.status==='Iya'){ tl++; tlm+=parseInt(r.tilawah.menit,10)||0; }
       if(r.murojaah&&r.murojaah.status==='Iya'){ mj++; mjh+=parseInt(r.murojaah.halaman,10)||0; }
-      if(r.belajar.status==='Iya'){ bl++; blm+=parseInt(r.belajar.menit,10)||0; } if(r.validasi) vl++; scr+=screenMin(r); }
+      if(r.belajar.status==='Iya'){ bl++; blm+=parseInt(r.belajar.menit,10)||0; } if(r.validasi) vl++; if(r.tidur&&r.tidur.bangun){ slp+=lamaTidur(r.tidur.tidur,r.tidur.bangun); slpN++; } scr+=screenMin(r); }
     var isMT=monThu.indexOf(d)>=0;
     return [ascii(dateLabel(d,true))].concat(PRAYERS.map(function(p){ return ascii(cellPrayer(r&&r.sholat[p], true)); }))
-      .concat([shortSholat(r&&r.dhuha), shortSholat(r&&r.tahajud), isMT?(r&&r.puasa||'-'):'n/a', tilText(r), ascii(mjPdf(r)), ascii(belText(r)), ascii(rumahText(r)), ascii(gadgetText(r)), valText(r)]); });
-  doc.autoTable({ startY:29, head:[['Tanggal','Subuh','Dzuhur','Ashar','Maghrib','Isya','Dhuha','Tahajjud','Puasa','Tilawah','Murojaah','Belajar','Pekerjaan rumah','Gadget','Valid']], body:body,
-    styles:TABLE_STYLE, headStyles:HEAD_STYLE,
-    columnStyles:{0:{cellWidth:19,fontStyle:'bold'},1:{cellWidth:17.5},2:{cellWidth:17.5},3:{cellWidth:17.5},4:{cellWidth:17.5},5:{cellWidth:17.5},6:{cellWidth:10.5,halign:'center'},7:{cellWidth:13.5,halign:'center'},8:{cellWidth:10,halign:'center'},9:{cellWidth:14},10:{cellWidth:17},11:{cellWidth:23},12:{cellWidth:28},13:{cellWidth:'auto'},14:{cellWidth:9,halign:'center'}},
+      .concat([shortSholat(r&&r.dhuha), shortSholat(r&&r.tahajud), isMT?(r&&r.puasa||'-'):'n/a', tilText(r), ascii(mjPdf(r)), ascii(belText(r)), ascii(rumahText(r)), ascii(gadgetText(r)), tidurPdf(r), valText(r)]); });
+  doc.autoTable({ startY:29, head:[['Tanggal','Subuh','Dzuhur','Ashar','Maghrib','Isya','Dhuha','Tahajjud','Puasa','Tilawah','Murojaah','Belajar','Pekerjaan rumah','Gadget','Tidur','Valid']], body:body,
+    styles:TABLE_STYLE, headStyles:HEAD_NARROW,
+    columnStyles:{0:{cellWidth:18,fontStyle:'bold'},1:{cellWidth:16},2:{cellWidth:16},3:{cellWidth:16},4:{cellWidth:16},5:{cellWidth:16},6:{cellWidth:10,halign:'center'},7:{cellWidth:12.5,halign:'center'},8:{cellWidth:9,halign:'center'},9:{cellWidth:13},10:{cellWidth:16},11:{cellWidth:21},12:{cellWidth:25},13:{cellWidth:'auto'},14:{cellWidth:14,halign:'center'},15:{cellWidth:8,halign:'center'}},
     margin:{left:12,right:12,bottom:14}, didParseCell:function(d){ colorPrayerCells(d,1); } });
   var y=doc.lastAutoTable.finalY+6, H=doc.internal.pageSize.getHeight(); if(y>H-20){ doc.addPage(); y=20; }
   var tot=days.length*5-ud; doc.setFontSize(8.8); doc.setTextColor(16,38,26); doc.setFont('helvetica','bold');
-  doc.text('Ringkasan: berjamaah '+jm+'/'+tot+(tot>0?' ('+Math.round(jm/tot*100)+'%)':'')+', sendiri '+sd+', udzur '+ud+', terlambat '+late+'  ·  tilawah '+tl+'/'+days.length+' hari ('+(fmtMinS(tlm)||'0m')+')  ·  murojaah '+mj+'/'+days.length+' hari ('+mjh+' hlm)  ·  belajar '+bl+'/'+days.length+' hari ('+(fmtMinS(blm)||'0m')+')  ·  rata-rata layar '+(fill?(fmtMinS(Math.round(scr/fill))||'0'):'-')+'/hari  ·  validasi '+vl+'/'+days.length+' hari', 12, y, {maxWidth:270});
+  doc.text('Ringkasan: berjamaah '+jm+'/'+tot+(tot>0?' ('+Math.round(jm/tot*100)+'%)':'')+', sendiri '+sd+', udzur '+ud+', terlambat '+late+'  ·  tilawah '+tl+'/'+days.length+' hari ('+(fmtMinS(tlm)||'0m')+')  ·  murojaah '+mj+'/'+days.length+' hari ('+mjh+' hlm)  ·  belajar '+bl+'/'+days.length+' hari ('+(fmtMinS(blm)||'0m')+')  ·  rata-rata layar '+(fill?(fmtMinS(Math.round(scr/fill))||'0'):'-')+'/hari  ·  tidur rata-rata '+(slpN?fmtMinS(Math.round(slp/slpN)):'-')+'  ·  validasi '+vl+'/'+days.length+' hari', 12, y, {maxWidth:270});
   pdfFooter(doc); saveDoc(doc,'Mutabaah_'+ascii(s.nama).replace(/[^A-Za-z0-9]+/g,'_')+'_'+R.from+'_sd_'+R.to+'.pdf');
 }
 

@@ -1,5 +1,5 @@
 // Service worker Mutaba'ah: simpan tampilan biar cepat dibuka. Data selalu diambil dari server.
-const CACHE = 'mutabaah-v14';
+const CACHE = 'mutabaah-v15';
 const SHELL = ['/', '/config.js', '/manifest.json', '/icons/icon-192.png'];
 
 // Simpan file satu per satu; kalau ada yang gagal, service worker tetap terpasang (penting untuk notifikasi).
