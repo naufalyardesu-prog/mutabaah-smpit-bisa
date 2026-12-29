@@ -389,6 +389,22 @@ select.field{background-image:linear-gradient(45deg,transparent 50%,var(--label-
 .stat.txt .v{font-size:18px;line-height:1.2}
 .stat .v small.blk{display:block;font-size:12px;margin-top:2px}
 
+.nbk{display:inline-flex;align-items:center;gap:1px;border:0;background:none;color:var(--tint);font-size:17px;font-weight:500;padding:6px 6px 6px 0;min-height:40px;cursor:pointer}
+.nbk svg{width:24px;height:24px}
+.btn.wa{background:#1fa855;color:#fff;text-decoration:none}
+.btn.link.sm{font-size:14.5px;min-height:38px;padding:0 6px}
+.btn.link.sm svg{width:17px;height:17px}
+.walinks{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:6px}
+.waprev{white-space:pre-wrap;font-size:13.5px;line-height:1.5;color:var(--label);background:var(--fill-3);border-radius:12px;padding:12px 14px;margin-top:6px}
+.walist{border-top:.5px solid var(--sep)}
+.warow .s{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.warow .tx{min-width:0}
+.wasend{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:#1fa855;color:#fff;text-decoration:none}
+.wasend svg{width:20px;height:20px}
+.wasend.again{background:var(--fill);color:var(--label-2)}
+button.tag{border:0;cursor:pointer;font-family:inherit}
+.tag.wst.g{background:var(--tint-soft);color:var(--tint)}
+
 </style>
 </head>
 <body>
@@ -449,7 +465,7 @@ var GUNA_LIST = ['Game','Medsos','Tugas sekolah','Pengembangan skill'];
 
 var Demo = (function(){
   var SANTRI=[['20990101001','Ahmad Fauzan','VIII'],['20990101002','Bima Arkana','VIII'],['20990102003','Citra Nabila','VIII'],['20990101004','Daffa Ramadhan','VIII'],['20990102005','Elma Zahira','VIII'],['20990101006','Farhan Hakim','VIII'],['20990101007','Ghazi Alfarizi','VII'],['20990102008','Hana Salsabila','VII'],['20990101009','Ilham Pratama','VII'],['20990101010','Jundi Abdillah','VII'],['20990102011','Kayla Azzahra','VII'],['20990101012','Luthfi Maulana','VII'],['20990102013','Mira Khadijah','VII'],['20990101014','Naufal Hidayat','VII'],['20990101015','Omar Rasyid','VII'],['20990102016','Putri Aisyah','VII']]
-    .map(function(r,i){ return {no:String(i+1),nis:r[0],nama:r[1],kelas:r[2],jk:String(r[0]).substr(6,2)==='02'?'P':'L',kodeOrtu:'DEMO'}; });
+    .map(function(r,i){ return {no:String(i+1),nis:r[0],nama:r[1],kelas:r[2],jk:String(r[0]).substr(6,2)==='02'?'P':'L',kodeOrtu:'DEMO',wa:i===14?'':(i===3?'620000000003':'6200000000'+('0'+(i+1)).slice(-2)),waKirim:''}; });
   var KEY='mutabaah_demo_v5';
   var db; try{ db=JSON.parse(store.get(KEY)||'null'); }catch(e){ db=null; }
   function persist(){ store.set(KEY, JSON.stringify(db)); }
@@ -540,6 +556,11 @@ var Demo = (function(){
     apiMusyrifLogin:function(code){ if(String(code||'').trim().toUpperCase()!==CODE) return {ok:false,msg:'Kode musyrif salah. (Mode pratinjau: pakai DEMO)'}; return {ok:true,santri:SANTRI,today:ymdWIB(Date.now()),sekolah:'SMPIT BISA Depok',periode:{dari:'',sampai:''},statusPeriode:'aktif'}; },
     apiDashboard:function(code,ds){ var recs={}; SANTRI.forEach(function(s){ var r=db.recs[ds+'|'+s.nis]; if(r) recs[s.nis]=r; }); return {ok:true,date:ds,today:ymdWIB(Date.now()),puasaHariIni:puasaDay(ds),santri:SANTRI,recs:recs,times:schedule(ds),serverNow:Date.now()}; },
     apiRange:function(code,nis,from,to){ var out=[]; Object.keys(db.recs).forEach(function(k){ var r=db.recs[k]; if((nis==='ALL'||r.nis===nis)&&r.date>=from&&r.date<=to) out.push(r); }); return {ok:true,from:from,to:to,recs:out,santri:SANTRI}; },
+    apiTandaiWA:function(code,list,sent){ if(String(code||'').trim().toUpperCase()!==CODE) return {ok:false,msg:'Kode musyrif salah.'}; var t=sent?ymdWIB(Date.now())+' '+hmWIB(Date.now()):''; SANTRI.forEach(function(s){ if((list||[]).indexOf(s.nis)>=0) s.waKirim=t; }); return {ok:true,waktu:t}; },
+    apiRiwayatSantri:function(nis,pin,from,to){ var s=SANTRI.filter(function(x){ return x.nis===String(nis||'').trim(); })[0]; if(!s) return {ok:false,msg:'NIS tidak terdaftar.'};
+      var today=ymdWIB(Date.now()), y=addDays(today,-1), t=to||y; if(t>y) t=y; var f=from||addDays(y,-6);
+      var out=[]; Object.keys(db.recs).forEach(function(k){ var r=db.recs[k]; if(r.nis===s.nis&&r.date>=f&&r.date<=t) out.push(r); });
+      return {ok:true,from:f,to:t,recs:out,santri:[{no:s.no,nis:s.nis,nama:s.nama,kelas:s.kelas,jk:s.jk}],today:today,times:schedule(today),serverNow:Date.now()}; },
     apiOrtuLogin:function(nis,kode){ var r=Demo.apiOrtuRiwayat(nis,kode,'',''); if(!r.ok) return r; r.sekolah='SMPIT BISA Depok'; r.periode={dari:'',sampai:''}; r.statusPeriode='aktif'; return r; },
     apiOrtuRiwayat:function(nis,kode,from,to){ var s=SANTRI.filter(function(x){ return x.nis===String(nis||'').trim(); })[0];
       if(!s || String(kode||'').trim().toUpperCase()!==CODE) return {ok:false,msg:'NIS atau kode orang tua tidak cocok. (Mode pratinjau: NIS contoh dengan kode DEMO)'};
@@ -577,6 +598,8 @@ var IC = {
   save:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
   star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  hist:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4.5v4h4"/><path d="M12 7.5V12l3 2"/>',
+  chat:'<path d="M20.5 11.6a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.3-4.4A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M8.8 9.2c.3 2.9 2.7 5.4 5.9 5.9"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9.5" r="2.6"/><path d="M15.8 14.3A5 5 0 0 1 21.5 19"/>',
   pause:'<path d="M9 5.5v13M15 5.5v13"/>',
   bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
@@ -856,7 +879,8 @@ function showInactive(data, nis, pin){
       el('div',{class:'nm',style:'font-size:22px',text:belum?'Mutaba\u2019ah belum dibuka':'Periode mutaba\u2019ah sudah selesai'}),
       el('div',{class:'mt',style:'font-size:15px;line-height:1.5;margin-top:6px',text:"Assalamu'alaikum, "+data.santri.nama+'. Mutaba\u2019ah harian diisi saat libur:'}),
       el('div',{class:'nextp',style:'margin-top:14px;font-size:15px'}, icon('cal'), periodeLabel(p)),
-      el('div',{class:'mt',style:'font-size:14px;line-height:1.5;margin-top:14px',text:belum?'Buka lagi aplikasi ini saat libur dimulai, lalu aktifkan pengingat harian ya.':'Jazakallahu khairan sudah istiqamah. Sampai jumpa di libur berikutnya!'})),
+      el('div',{class:'mt',style:'font-size:14px;line-height:1.5;margin-top:14px',text:belum?'Buka lagi aplikasi ini saat libur dimulai, lalu aktifkan pengingat harian ya.':'Jazakallahu khairan sudah istiqamah. Sampai jumpa di libur berikutnya!'}),
+      belum ? null : el('button',{class:'btn pri',type:'button',style:'margin-top:18px',onclick:function(){ haptic(6); showRiwayatSantri(nis, pin); }}, icon('hist'),'Lihat riwayat isianmu')),
     el('div',{class:'foot',text:'Ada pertanyaan? Hubungi musyrif.'}));
   mount({body:[nav, large, stagger(body)]}); watchLarge(nav, large);
 }
@@ -1108,7 +1132,9 @@ function showSantri(data, nis, pin){
   var logout=el('button',{class:'nb press',type:'button',title:'Keluar','aria-label':'Keluar',onclick:function(){
     if(anyDirty() && Date.now()-armed>3000){ armed=Date.now(); toast('Ada isian belum disimpan. Ketuk sekali lagi untuk tetap keluar.'); haptic([15,30,15]); return; }
     dropPush(S.nis, S.pin); store.del('mt_nis'); store.del('mt_pin'); showLogin(null,'',true); }}, icon('logout'));
-  var nav=navBar('Hari ini', el('img',{class:'lg',src:LOGO_ICON,alt:''}), [themeBtn(), logout]);
+  function bukaRiwayat(){ if(anyDirty()){ toast('Simpan dulu isian yang belum tersimpan.'); haptic([15,30,15]); return; } haptic(6); showRiwayatSantri(S.nis, S.pin); }
+  var histBtn=el('button',{class:'nb press',type:'button',title:'Riwayat isian','aria-label':'Riwayat isian',onclick:bukaRiwayat}, icon('hist'));
+  var nav=navBar('Hari ini', el('img',{class:'lg',src:LOGO_ICON,alt:''}), [histBtn, themeBtn(), logout]);
   var large=largeTitle('Hari ini', dateLabel(S.date), status);
   function sublbl(t){ return el('div',{class:'grp-h',text:t}); }
   var body=el('div',{class:'wrap'},
@@ -1138,7 +1164,8 @@ function showSantri(data, nis, pin){
         lamaEl, tdBtn))),
     el('section',{class:'sec'}, secHead('✓','Pernyataan kejujuran','Centang setelah semua isian hari ini selesai.'),
       el('div',{class:'group'}, el('div',{class:'pad'}, valBtn, valWhen))),
-    el('div',{style:'text-align:center;margin-top:18px'}, el('button',{class:'btn link',type:'button',onclick:function(){
+    el('div',{style:'text-align:center;margin-top:18px'}, el('button',{class:'btn link',type:'button',onclick:bukaRiwayat}, icon('hist'),'Lihat riwayat isianmu')),
+    el('div',{style:'text-align:center'}, el('button',{class:'btn link',type:'button',onclick:function(){
         if(anyDirty()){ toast('Simpan dulu isian yang belum tersimpan.'); haptic([15,30,15]); return; }
         showOrtuLogin('', {fromSantri:true}); }}, icon('users'),'Masuk akun orang tua')),
     el('div',{class:'foot',text:'Pilihan langsung tersimpan. Kotak isian disimpan dengan tombol Simpan. Kalau ada yang kosong berarti tidak dikerjakan.'}));
@@ -1302,9 +1329,10 @@ function showMusyrif(init, code){
     stF.upd(filled, vs.length); stJ.upd(jam, slots); stT.upd(til, vs.length);
     stL.upd(scrN?fmtMin(Math.round(scr/scrN)):'–', scrN?'· '+scrN+' santri':'');
     list.innerHTML='';
-    if(!vs.length){ list.appendChild(el('div',{class:'empty',text:'Tidak ada santri yang cocok.'})); return; }
+    if(!vs.length){ list.appendChild(el('div',{class:'empty',text:'Tidak ada santri yang cocok.'})); waRender(); return; }
     vs.forEach(function(s){ list.appendChild(santriRow(s, M.recs[s.nis])); });
     if(M.first){ M.first=false; stagger(list); }
+    waRender();
   }
   function santriRow(s, r){
     var open=!!M.open[s.nis];
@@ -1335,6 +1363,68 @@ function showMusyrif(init, code){
   var dlIc=el('div',{class:'ic'}, icon('download')); dlIc.style.background='var(--btn)';
   var rgIc=el('div',{class:'ic'}, icon('cal')); rgIc.style.background='#0a84ff';
   var kdIc=el('div',{class:'ic'}, icon('users')); kdIc.style.background='#af52de';
+  /* Kirim kode orang tua via WhatsApp */
+  var waIc=el('div',{class:'ic'}, icon('chat')); waIc.style.background='#1fa855';
+  var waSum=el('div',{class:'t'}), waSub=el('div',{class:'s'});
+  var waNextTxt=el('span'), waNext=el('a',{class:'btn pri block wa',target:'_blank',rel:'noopener'}, icon('chat'), waNextTxt);
+  var waDone=el('div',{class:'hint',style:'text-align:center;margin:4px 0 2px',text:'Semua wali sudah dikirimi kode. Jazakallahu khairan!'});
+  var waPrevTxt=el('div',{class:'waprev'}), waPrevOpen=false, waListOpen=false;
+  var waPrevBox=collapse(waPrevTxt,false), waList=el('div',{class:'walist'}), waListBox=collapse(waList,false);
+  var waPrevBtn=el('button',{class:'btn link sm',type:'button',onclick:function(){ waPrevOpen=!waPrevOpen; waPrevBox.toggle(waPrevOpen); waPrevBtn.lastChild.textContent=waPrevOpen?'Tutup contoh pesan':'Lihat isi pesan'; }}, icon('chat'), el('span',{text:'Lihat isi pesan'}));
+  var waListBtn=el('button',{class:'btn link sm',type:'button',onclick:function(){ waListOpen=!waListOpen; waListBox.toggle(waListOpen); waListBtn.lastChild.textContent=waListOpen?'Sembunyikan daftar':'Lihat semua wali'; }}, icon('users'), el('span',{text:'Lihat semua wali'}));
+  var waGroup=el('div',{class:'group'},
+    el('div',{class:'row'}, waIc, el('div',{class:'tx'}, waSum, waSub)),
+    el('div',{class:'pad',style:'padding-top:0'}, waNext, waDone, el('div',{class:'walinks'}, waPrevBtn, waListBtn), waPrevBox),
+    waListBox);
+  function waGroups(){ var map={}, order=[], noWa=[];
+    visible().forEach(function(s){ if(!s.wa){ noWa.push(s); return; } if(!map[s.wa]){ map[s.wa]={wa:s.wa, kids:[]}; order.push(s.wa); } map[s.wa].kids.push(s); });
+    return {groups:order.map(function(k){ return map[k]; }), noWa:noWa}; }
+  function waSent(g){ return g.kids.every(function(s){ return !!s.waKirim; }); }
+  function waText(g){
+    var L=[], url=M.url||'';
+    L.push("Assalamu'alaikum warahmatullahi wabarakatuh.", '', 'Bapak/Ibu wali santri '+SEKOLAH+' yang dirahmati Allah,', '',
+      "Berikut akses *akun orang tua* aplikasi Mutaba'ah untuk memantau isian dan riwayat mutaba'ah ananda selama libur:");
+    g.kids.forEach(function(s){ L.push('', '👤 *'+s.nama+'* (Kelas '+s.kelas+')', 'NIS: *'+s.nis+'*', 'Kode orang tua: *'+(s.kodeOrtu||'-')+'*'); });
+    L.push('');
+    if(url) L.push('🔗 '+url);
+    L.push('Cara masuk: buka link'+(url?' di atas':' aplikasi')+', ketuk *Orang Tua*, lalu isi NIS dan kode orang tua.'+(g.kids.length>1?' Untuk anak berikutnya, ketuk *Tambah anak lain* setelah masuk.':''));
+    L.push('', 'Kode ini bersifat pribadi, mohon tidak dibagikan ke orang lain.', '', 'Jazakumullahu khairan.', '_'+SEKOLAH+'_');
+    return L.join('\n');
+  }
+  function waLink(g){ return 'https://wa.me/'+g.wa+'?text='+encodeURIComponent(waText(g)); }
+  function fmtWA(n){ var d=String(n); if(d.indexOf('62')===0) d='0'+d.slice(2); return d.replace(/^(\d{4})(\d{4})(\d+)$/,'$1-$2-$3'); }
+  function fmtKirim(t){ var m=String(t||'').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/); return m ? (+m[3])+' '+BLN[+m[2]-1]+' '+m[4] : t; }
+  function waMark(g, sent, ev){
+    if(MODE==='demo' && ev && sent){ ev.preventDefault(); toast('Mode pratinjau: WhatsApp tidak dibuka, status ditandai terkirim.'); }
+    var stamp=sent ? ymdWIB(now())+' '+hmWIB(now()) : '';
+    g.kids.forEach(function(s){ s.waKirim=stamp; });
+    setTimeout(waRender, 400);
+    call('apiTandaiWA', M.code, g.kids.map(function(s){ return s.nis; }), !!sent)
+      .catch(function(e){ toast('Status kirim gagal disimpan: '+e.message); });
+  }
+  function waRow(g){
+    var done=waSent(g), when=g.kids.map(function(s){ return s.waKirim; }).filter(Boolean).sort().pop()||'';
+    var kls=g.kids.map(function(s){ return s.kelas; }).filter(function(v,i,a){ return a.indexOf(v)===i; }).join(' & ');
+    var send=el('a',{class:'wasend'+(done?' again':''),href:waLink(g),target:'_blank',rel:'noopener',title:done?'Kirim ulang':'Kirim','aria-label':(done?'Kirim ulang ke wali ':'Kirim ke wali ')+g.kids[0].nama}, icon('chat'));
+    send.onclick=function(e){ waMark(g, true, e); };
+    var st=el('button',{class:'tag wst'+(done?' g':''),type:'button',title:done?'Ketuk untuk menandai belum terkirim':'Ketuk untuk menandai sudah terkirim',text:done?('Terkirim '+fmtKirim(when)):'Belum dikirim'});
+    st.onclick=function(){ haptic(6); waMark(g, !done); };
+    return el('div',{class:'row warow'}, avatar(g.kids[0].nama),
+      el('div',{class:'tx'}, el('div',{class:'t',text:g.kids.map(function(s){ return s.nama; }).join(' & ')}),
+        el('div',{class:'s'}, el('span',{class:'num',text:fmtWA(g.wa)+' · Kelas '+kls}), st)), send);
+  }
+  function waRender(){
+    var G=waGroups(), gs=G.groups, sent=gs.filter(waSent).length, next=gs.filter(function(g){ return !waSent(g); })[0];
+    waSum.textContent='Terkirim ke '+sent+' dari '+gs.length+' wali';
+    waSub.textContent=G.noWa.length ? (G.noWa.length+' santri belum punya nomor WA wali (isi kolom NO_WA_ORTU di sheet Santri)') : 'Semua santri sudah punya nomor WA wali';
+    waNext.style.display=next?'':'none'; waDone.style.display=(!next&&gs.length)?'':'none';
+    if(next){ waNext.href=waLink(next); waNextTxt.textContent='Kirim ke wali '+next.kids.map(function(s){ return namaPanggil(s.nama); }).join(' & ');
+      waNext.onclick=function(e){ haptic(8); waMark(next, true, e); }; }
+    var sample=next||gs[0]; waPrevTxt.textContent=sample?waText(sample):'Belum ada wali dengan nomor WA.';
+    waList.innerHTML='';
+    gs.forEach(function(g){ waList.appendChild(waRow(g)); });
+    G.noWa.forEach(function(s){ waList.appendChild(el('div',{class:'row warow'}, avatar(s.nama), el('div',{class:'tx'}, el('div',{class:'t',text:s.nama}), el('div',{class:'s',text:'Kelas '+s.kelas+' · nomor WA wali belum ada'})))); });
+  }
   var rgOpen=false;
   var pdfGroup=el('div',{class:'group'},
     el('button',{class:'row tap rowbtn',type:'button',onclick:function(){ if(M.loaded){ haptic(6); pdfDaily(M, visible()); } }}, dlIc, el('div',{class:'tx'}, el('div',{class:'t',text:'Laporan harian'}), el('div',{class:'s',text:'Sesuai tanggal & kelas yang dipilih'})), icon('chevR','chev')),
@@ -1354,10 +1444,12 @@ function showMusyrif(init, code){
     el('div',{class:'live'}, liveDot, liveTxt),
     el('div',{class:'stats'}, stF, stJ, stT, stL),
     el('section',{class:'sec'}, el('div',{class:'sec-h'}, el('div',null, el('h2',{text:'Unduh laporan PDF'}))), pdfGroup),
+    el('section',{class:'sec'}, el('div',{class:'sec-h'}, el('div',null, el('h2',{text:'Kirim kode ke wali santri'}),
+      el('p',{text:'Lewat WhatsApp di HP ini. Ketuk tombol hijau: WhatsApp terbuka dengan pesan berisi NIS dan kode orang tua, tinggal tekan kirim. Kakak-adik dengan nomor yang sama digabung dalam satu pesan.'}))), waGroup),
     el('section',{class:'sec'}, el('div',{class:'sec-h'}, el('div',null, el('h2',{text:'Santri'}), el('p',{text:'Ketuk nama untuk detail. Geser daftar ke kiri/kanan untuk ganti tanggal.'}))),
       prayerLegend(),
       listWrap));
-  mount({body:[nav, large, body]});
+  mount({body:[nav, large, body]}); waRender();
   watchLarge(nav, large); paintDate();
   load();
   timers.push(setInterval(function(){ if(M.date===M.today && !document.hidden) load(true); }, 60000));
@@ -1412,10 +1504,10 @@ function showOrtuLogin(msg, opt){
   setTimeout(function(){ try{ (opt.nis?kode:nis).focus({preventScroll:true}); }catch(e){} },400);
 }
 
-function showOrtu(init, c){
-  clearTimers();
-  SEKOLAH=init.sekolah||SEKOLAH;
-  var s=init.santri[0], PER=init.periode||{dari:'',sampai:''}, ST=init.statusPeriode||'aktif';
+/* Riwayat pengisian per hari (dipakai akun orang tua & santri). */
+function riwayatPanel(init, cfg){
+  cfg=cfg||{};
+  var kamu=cfg.who==='kamu';
   var O={today:'', times:null, from:'', to:'', recs:{}, open:{}, first:true};
   function setData(r){ O.today=r.today; O.times=r.times; O.from=r.from; O.to=r.to; O.recs={}; (r.recs||[]).forEach(function(x){ O.recs[x.date]=x; }); offset=r.serverNow-Date.now(); }
   setData(init); O.open[O.to]=true;
@@ -1441,15 +1533,18 @@ function showOrtu(init, c){
     stL.upd(scrN?fmtMin(Math.round(scr/scrN)):'–', scrN?'· '+scrN+' hari':'');
     list.innerHTML='';
     ds.forEach(function(d){ list.appendChild(dayRow(d)); });
-    if(!ds.length) list.appendChild(el('div',{class:'empty',text:'Belum ada hari untuk ditampilkan.'}));
+    if(!ds.length) list.appendChild(el('div',{class:'empty',text:cfg.emptyText||'Belum ada hari untuk ditampilkan.'}));
     if(O.first){ O.first=false; stagger(list); }
+    paintLive();
   }
   function dayRow(ds){
     var r=O.recs[ds], pz=isPuasaDate(ds), pf=passedFor(ds), pr=recProgress(r,pz), open=!!O.open[ds], p=ds.split('-').map(Number);
     var lvl=!r?'none':(pr.done>=pr.total?'full':'part');
     var badge=el('div',{class:'dayb '+lvl}, el('b',{text:String(p[2])}), el('span',{text:BLN[p[1]-1]}));
     var wrap=el('div',{class:'srow'+(open?' open':'')});
-    var det=collapse(recDetail(r, pf, ds===O.today?'Ananda belum mengisi apa pun hari ini.':"Ananda tidak mengisi mutaba'ah di tanggal ini."), open);
+    var kosong = ds===O.today ? (kamu?'Kamu belum mengisi apa pun hari ini.':'Ananda belum mengisi apa pun hari ini.')
+                              : (kamu?"Kamu tidak mengisi mutaba'ah di tanggal ini.":"Ananda tidak mengisi mutaba'ah di tanggal ini.");
+    var det=collapse(recDetail(r, pf, kosong), open);
     var head=el('button',{class:'row tap',type:'button','aria-expanded':open?'true':'false'}, badge,
       el('div',{class:'tx'}, el('div',{class:'t',text:(ds===O.today?'Hari ini · ':'')+tglPanjang(ds)}),
         el('div',{class:'s',text:r?(pr.done+'/'+pr.total+' terisi'+(r.validasi?' · tervalidasi':'')+' · update '+String(r.updated).slice(11,16)):'Belum mengisi'}),
@@ -1458,18 +1553,34 @@ function showOrtu(init, c){
     head.onclick=function(){ O.open[ds]=!O.open[ds]; var o=O.open[ds]; wrap.classList.toggle('open',o); head.setAttribute('aria-expanded',o?'true':'false'); det.toggle(o); haptic(5); };
     wrap.appendChild(head); wrap.appendChild(det); return wrap;
   }
-  function paintLive(){ var live=O.to===O.today; liveDot.className='dot'+(live?'':' off');
-    liveTxt.textContent=dateLabel(O.from,true)+' – '+dateLabel(O.to,true)+' · '+dayList().length+' hari · diperbarui '+hmWIB(now()); }
+  function paintLive(){
+    var n=dayList().length, live=cfg.live && O.to===O.today; liveDot.className='dot'+(live?'':' off');
+    liveTxt.textContent = n ? (dateLabel(O.from,true)+' – '+dateLabel(O.to,true)+' · '+n+' hari'+(cfg.live?' · diperbarui '+hmWIB(now()):'')) : 'Belum ada hari untuk ditampilkan';
+  }
   var busy=false;
   function load(silent){
-    if(busy) return; busy=true; if(!silent) liveTxt.textContent='Memuat…';
-    call('apiOrtuRiwayat', c.nis, c.kode, '', '').then(function(r){ busy=false; var prev=O.to; setData(r); if(O.to!==prev) O.open[O.to]=true; render(); paintLive(); })
-      .catch(function(e){ busy=false; liveDot.className='dot off'; liveTxt.textContent='Gagal memuat: '+e.message;
-        if(/tidak cocok/.test(e.message)){ ortuDrop(c.nis); showOrtuLogin(e.message, {add:!!ortuSes()}); } });
+    if(busy || !cfg.fetch) return; busy=true; if(!silent) liveTxt.textContent='Memuat…';
+    cfg.fetch('','').then(function(r){ busy=false; var prev=O.to; setData(r); if(O.to!==prev) O.open[O.to]=true; render(); })
+      .catch(function(e){ busy=false; liveDot.className='dot off'; liveTxt.textContent='Gagal memuat: '+e.message; if(cfg.onFail) cfg.onFail(e); });
   }
+  return { O:O, render:render, load:load,
+    live: el('div',{class:'live'}, liveDot, liveTxt),
+    stats: el('div',{class:'stats'}, stH, stJ, stT, stV, stS, stL),
+    section: function(title, sub){ return el('section',{class:'sec'}, el('div',{class:'sec-h'}, el('div',null, el('h2',{text:title}), el('p',{text:sub}))), prayerLegend(), list); } };
+}
+
+function showOrtu(init, c){
+  clearTimers();
+  SEKOLAH=init.sekolah||SEKOLAH;
+  var s=init.santri[0], PER=init.periode||{dari:'',sampai:''}, ST=init.statusPeriode||'aktif';
+  var P=riwayatPanel(init, { who:'ananda', live:true,
+    emptyText: ST==='belum' ? 'Periode libur belum mulai. Riwayat muncul setelah ananda mulai mengisi.' : 'Belum ada hari untuk ditampilkan.',
+    fetch:function(f,t){ return call('apiOrtuRiwayat', c.nis, c.kode, f, t); },
+    onFail:function(e){ if(/tidak cocok/.test(e.message)){ ortuDrop(c.nis); showOrtuLogin(e.message, {add:!!ortuSes()}); } } });
+  var O=P.O;
 
   /* PDF */
-  var rFrom=el('input',{class:'field',type:'date',value:O.from,max:O.today,'aria-label':'Dari tanggal'}), rTo=el('input',{class:'field',type:'date',value:O.to,max:O.today,'aria-label':'Sampai tanggal'});
+  var rFrom=el('input',{class:'field',type:'date',value:O.from<=O.to?O.from:O.to,max:O.today,'aria-label':'Dari tanggal'}), rTo=el('input',{class:'field',type:'date',value:O.to,max:O.today,'aria-label':'Sampai tanggal'});
   var rBtn=el('button',{class:'btn pri full',type:'button'}, icon('download'),'Unduh PDF rekap');
   rBtn.onclick=function(){
     if(!rFrom.value||!rTo.value) return toast('Isi tanggalnya dulu.');
@@ -1479,7 +1590,7 @@ function showOrtu(init, c){
 
   var ses=ortuSes()||{list:[]};
   var kids = ses.list.length>1 ? el('div',{class:'kids'}, segmented(ses.list.map(function(k){ return {v:k.nis,label:namaPanggil(k.nama)}; }), s.nis, function(v){ if(v!==s.nis){ haptic(6); ortuOpen(v); } })) : null;
-  var refresh=el('button',{class:'nb press',type:'button',title:'Muat ulang','aria-label':'Muat ulang',onclick:function(){ haptic(6); load(); }}, icon('refresh'));
+  var refresh=el('button',{class:'nb press',type:'button',title:'Muat ulang','aria-label':'Muat ulang',onclick:function(){ haptic(6); P.load(); }}, icon('refresh'));
   var logout=el('button',{class:'nb press',type:'button',title:'Keluar','aria-label':'Keluar',onclick:function(){ store.del('mt_ortu'); bootApp(); }}, icon('logout'));
   var nav=navBar('Ananda', el('img',{class:'lg',src:LOGO_ICON,alt:''}), [refresh, themeBtn(), logout]);
   var large=largeTitle(s.nama, 'Kelas '+s.kelas+' · NIS '+s.nis+' · Akun orang tua');
@@ -1487,17 +1598,40 @@ function showOrtu(init, c){
     demoNote('Data di sini contoh acak, bukan data asli.'),
     kids,
     periodBanner(PER, ST, ''),
-    el('div',{class:'live'}, liveDot, liveTxt),
-    el('div',{class:'stats'}, stH, stJ, stT, stV, stS, stL),
-    el('section',{class:'sec'}, el('div',{class:'sec-h'}, el('div',null, el('h2',{text:'Riwayat pengisian'}), el('p',{text:'Ketuk tanggal untuk melihat isian lengkap ananda.'}))), prayerLegend(), list),
+    P.live, P.stats,
+    P.section('Riwayat pengisian', 'Ketuk tanggal untuk melihat isian lengkap ananda.'),
     el('section',{class:'sec'}, el('div',{class:'sec-h'}, el('div',null, el('h2',{text:'Unduh rekap PDF'}), el('p',{text:"Laporan mutaba'ah ananda untuk rentang tanggal pilihan, maks. 3 bulan."}))),
       el('div',{class:'group'}, el('div',{class:'pad'}, el('div',{class:'range',style:'margin-top:0'}, rFrom, rTo, rBtn)))),
     el('div',{style:'text-align:center;margin-top:16px'}, el('button',{class:'btn link',type:'button',onclick:function(){ showOrtuLogin('',{add:true}); }}, icon('plus'),'Tambah anak lain')),
     store.get('mt_nis') ? el('div',{style:'text-align:center'}, el('button',{class:'btn link',type:'button',onclick:function(){ store.del('mt_ortu'); bootApp(); }}, icon('logout'),'Keluar & kembali ke akun santri')) : null,
     el('div',{class:'foot',text:'Akun orang tua hanya bisa melihat, tidak bisa mengubah isian ananda.'}));
   mount({body:[nav, large, body]});
-  watchLarge(nav, large); render(); paintLive();
-  timers.push(setInterval(function(){ if(O.to===O.today && !document.hidden) load(true); }, 120000));
+  watchLarge(nav, large); P.render();
+  timers.push(setInterval(function(){ if(O.to===O.today && !document.hidden) P.load(true); }, 120000));
+}
+
+/* =====================================================================
+   RIWAYAT SANTRI (hanya lihat isian hari-hari sebelumnya)
+   ===================================================================== */
+function showRiwayatSantri(nis, pin){
+  clearTimers();
+  var back=el('button',{class:'nbk press',type:'button','aria-label':'Kembali',onclick:function(){ haptic(5); bootApp(); }}, icon('chevL'), el('span',{text:'Kembali'}));
+  var nav=navBar('Riwayat', back, [themeBtn()]);
+  var large=largeTitle('Riwayat isianmu', 'Memuat…');
+  var holder=el('div',{class:'wrap'}, el('div',{class:'empty',text:'Memuat riwayat…'}));
+  mount({body:[nav, large, holder]}); watchLarge(nav, large);
+  call('apiRiwayatSantri', nis, pin, '', '').then(function(r){
+    var s=r.santri[0];
+    large.querySelector('p').textContent=s.nama+' · Kelas '+s.kelas;
+    var P=riwayatPanel(r, { who:'kamu', emptyText:'Belum ada hari sebelumnya. Riwayat muncul mulai besok, setelah hari pertama selesai.' });
+    holder.innerHTML='';
+    add(holder,[ demoNote('Data di sini contoh acak, bukan data asli.'),
+      P.live, P.stats,
+      P.section('Isian hari-hari sebelumnya', 'Ketuk tanggal untuk melihat isianmu. Hanya bisa dilihat, tidak bisa diubah.'),
+      el('div',{style:'text-align:center;margin-top:16px'}, el('button',{class:'btn link',type:'button',onclick:function(){ bootApp(); }}, icon('chevL'),'Kembali ke isian hari ini')),
+      el('div',{class:'foot',text:'Isian hari ini diisi di halaman utama. Isian hari sebelumnya sudah tersimpan dan tidak bisa diubah.'}) ]);
+    P.render(); stagger(holder);
+  }).catch(function(e){ holder.innerHTML=''; holder.appendChild(el('div',{class:'empty',text:'Gagal memuat riwayat: '+e.message})); });
 }
 
 function lamaTidur(a,b){ var p=function(x){ var m=String(x||'').split(':'); return (+m[0])*60+(+m[1]); }; var d=p(b)-p(a); if(d<=0) d+=1440; return d; }
