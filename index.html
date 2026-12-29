@@ -1133,8 +1133,10 @@ function showSantri(data, nis, pin){
     if(anyDirty() && Date.now()-armed>3000){ armed=Date.now(); toast('Ada isian belum disimpan. Ketuk sekali lagi untuk tetap keluar.'); haptic([15,30,15]); return; }
     dropPush(S.nis, S.pin); store.del('mt_nis'); store.del('mt_pin'); showLogin(null,'',true); }}, icon('logout'));
   function bukaRiwayat(){ if(anyDirty()){ toast('Simpan dulu isian yang belum tersimpan.'); haptic([15,30,15]); return; } haptic(6); showRiwayatSantri(S.nis, S.pin); }
-  var histBtn=el('button',{class:'nb press',type:'button',title:'Riwayat isian','aria-label':'Riwayat isian',onclick:bukaRiwayat}, icon('hist'));
-  var nav=navBar('Hari ini', el('img',{class:'lg',src:LOGO_ICON,alt:''}), [histBtn, themeBtn(), logout]);
+  var histIc=el('div',{class:'ic'}, icon('hist')); histIc.style.background='#5e5ce6';
+  var histRow=el('div',{class:'group',style:'margin-top:12px'}, el('button',{class:'row tap rowbtn',type:'button','aria-label':'Lihat riwayat isianmu',onclick:bukaRiwayat}, histIc,
+    el('div',{class:'tx'}, el('div',{class:'t',text:'Lihat riwayat isianmu'}), el('div',{class:'s',text:'Isian hari-hari sebelumnya, hanya bisa dilihat'})), icon('chevR','chev')));
+  var nav=navBar('Hari ini', el('img',{class:'lg',src:LOGO_ICON,alt:''}), [themeBtn(), logout]);
   var large=largeTitle('Hari ini', dateLabel(S.date), status);
   function sublbl(t){ return el('div',{class:'grp-h',text:t}); }
   var body=el('div',{class:'wrap'},
@@ -1143,6 +1145,7 @@ function showSantri(data, nis, pin){
       el('div',{class:'hi',text:"Assalamu'alaikum,"}), el('div',{class:'nm',text:S.s.nama}),
       el('div',{class:'mt',text:'Kelas '+S.s.kelas+' · NIS '+S.s.nis}),
       el('div',{class:'nextp'}, icon('clock'), nextTxt))),
+    histRow,
     notifCard(S),
     el('section',{class:'sec'}, secHead(1,'Ibadah','Sholat wajib, sholat sunnah, dan puasa sunnah.'),
       sublbl('Sholat 5 waktu'), prayerGroup,
@@ -1164,10 +1167,6 @@ function showSantri(data, nis, pin){
         lamaEl, tdBtn))),
     el('section',{class:'sec'}, secHead('✓','Pernyataan kejujuran','Centang setelah semua isian hari ini selesai.'),
       el('div',{class:'group'}, el('div',{class:'pad'}, valBtn, valWhen))),
-    el('div',{style:'text-align:center;margin-top:18px'}, el('button',{class:'btn link',type:'button',onclick:bukaRiwayat}, icon('hist'),'Lihat riwayat isianmu')),
-    el('div',{style:'text-align:center'}, el('button',{class:'btn link',type:'button',onclick:function(){
-        if(anyDirty()){ toast('Simpan dulu isian yang belum tersimpan.'); haptic([15,30,15]); return; }
-        showOrtuLogin('', {fromSantri:true}); }}, icon('users'),'Masuk akun orang tua')),
     el('div',{class:'foot',text:'Pilihan langsung tersimpan. Kotak isian disimpan dengan tombol Simpan. Kalau ada yang kosong berarti tidak dikerjakan.'}));
   mount({body:[nav, large, stagger(body)]});
   watchLarge(nav, large);
