@@ -1138,6 +1138,9 @@ function showSantri(data, nis, pin){
         lamaEl, tdBtn))),
     el('section',{class:'sec'}, secHead('✓','Pernyataan kejujuran','Centang setelah semua isian hari ini selesai.'),
       el('div',{class:'group'}, el('div',{class:'pad'}, valBtn, valWhen))),
+    el('div',{style:'text-align:center;margin-top:18px'}, el('button',{class:'btn link',type:'button',onclick:function(){
+        if(anyDirty()){ toast('Simpan dulu isian yang belum tersimpan.'); haptic([15,30,15]); return; }
+        showOrtuLogin('', {fromSantri:true}); }}, icon('users'),'Masuk akun orang tua')),
     el('div',{class:'foot',text:'Pilihan langsung tersimpan. Kotak isian disimpan dengan tombol Simpan. Kalau ada yang kosong berarti tidak dikerjakan.'}));
   mount({body:[nav, large, stagger(body)]});
   watchLarge(nav, large);
@@ -1394,7 +1397,9 @@ function showOrtuLogin(msg, opt){
     el('label',{style:'display:block;margin-top:12px'}, el('span',{class:'fl',text:'Kode orang tua'}), kode), err, btn);
   var back = opt.add && ortuSes()
     ? el('button',{class:'btn link',type:'button',onclick:function(){ ortuOpen(); }}, icon('chevL'),'Kembali')
-    : el('button',{class:'btn link',type:'button',onclick:function(){ showLogin(null,'',true); }}, icon('chevL'),'Login santri');
+    : store.get('mt_nis')
+      ? el('button',{class:'btn link',type:'button',onclick:function(){ bootApp(); }}, icon('chevL'),'Kembali ke akun santri')
+      : el('button',{class:'btn link',type:'button',onclick:function(){ showLogin(null,'',true); }}, icon('chevL'),'Login santri');
   var box=el('div',{class:'box'},
     techHero(),
     el('h1',{text: opt.add?'Tambah Anak':'Akun Orang Tua'}),
@@ -1475,7 +1480,7 @@ function showOrtu(init, c){
   var ses=ortuSes()||{list:[]};
   var kids = ses.list.length>1 ? el('div',{class:'kids'}, segmented(ses.list.map(function(k){ return {v:k.nis,label:namaPanggil(k.nama)}; }), s.nis, function(v){ if(v!==s.nis){ haptic(6); ortuOpen(v); } })) : null;
   var refresh=el('button',{class:'nb press',type:'button',title:'Muat ulang','aria-label':'Muat ulang',onclick:function(){ haptic(6); load(); }}, icon('refresh'));
-  var logout=el('button',{class:'nb press',type:'button',title:'Keluar','aria-label':'Keluar',onclick:function(){ store.del('mt_ortu'); showLogin(null,'',true); }}, icon('logout'));
+  var logout=el('button',{class:'nb press',type:'button',title:'Keluar','aria-label':'Keluar',onclick:function(){ store.del('mt_ortu'); bootApp(); }}, icon('logout'));
   var nav=navBar('Ananda', el('img',{class:'lg',src:LOGO_ICON,alt:''}), [refresh, themeBtn(), logout]);
   var large=largeTitle(s.nama, 'Kelas '+s.kelas+' · NIS '+s.nis+' · Akun orang tua');
   var body=el('div',{class:'wrap'},
@@ -1488,6 +1493,7 @@ function showOrtu(init, c){
     el('section',{class:'sec'}, el('div',{class:'sec-h'}, el('div',null, el('h2',{text:'Unduh rekap PDF'}), el('p',{text:"Laporan mutaba'ah ananda untuk rentang tanggal pilihan, maks. 3 bulan."}))),
       el('div',{class:'group'}, el('div',{class:'pad'}, el('div',{class:'range',style:'margin-top:0'}, rFrom, rTo, rBtn)))),
     el('div',{style:'text-align:center;margin-top:16px'}, el('button',{class:'btn link',type:'button',onclick:function(){ showOrtuLogin('',{add:true}); }}, icon('plus'),'Tambah anak lain')),
+    store.get('mt_nis') ? el('div',{style:'text-align:center'}, el('button',{class:'btn link',type:'button',onclick:function(){ store.del('mt_ortu'); bootApp(); }}, icon('logout'),'Keluar & kembali ke akun santri')) : null,
     el('div',{class:'foot',text:'Akun orang tua hanya bisa melihat, tidak bisa mengubah isian ananda.'}));
   mount({body:[nav, large, body]});
   watchLarge(nav, large); render(); paintLive();
@@ -1668,13 +1674,14 @@ function pdfKodeOrtu(list, url){
 /* =====================================================================
    BOOT
    ===================================================================== */
-(function boot(){
+function bootApp(){
   var code=store.get('mt_code'), nis=store.get('mt_nis'), pin=store.get('mt_pin')||'';
   if(code){ call('apiMusyrifLogin', code).then(function(r){ showMusyrif(r, code); }).catch(function(){ store.del('mt_code'); showLogin(); }); return; }
   if(ortuSes()){ ortuOpen(); return; }
   if(nis){ call('apiLogin', nis, pin).then(function(r){ showSantri(r, nis, pin); }).catch(function(e){ showLogin(nis, e.message==='NEED_PIN'?'':e.message); }); return; }
   showLogin();
-})();
+}
+bootApp();
 })();
 </script>
 <script>
